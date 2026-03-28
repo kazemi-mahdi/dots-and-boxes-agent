@@ -1,134 +1,117 @@
-Dots and Boxes application
-==========================
+# Dots and Boxes AI Agent (Course Project)
 
-Live demo: https://people.cs.kuleuven.be/wannes.meert/dotsandboxes/play
+## Project Overview
 
-![Screenshot of Dots and Boxes](https://people.cs.kuleuven.be/wannes.meert/dotsandboxes/screenshot.png?v=2)
+This repository contains a Dots and Boxes playing agent developed for an **Artificial Intelligence** university course project.
 
-This setup is part of the course "Machine Learning: Project" (KU Leuven,
-Faculty of engineering, Department of Computer Science,
-[DTAI research group](https://dtai.cs.kuleuven.be)).
+The codebase combines:
 
+1. inherited match/UI infrastructure from the KU Leuven template,
+2. a clean custom agent core (`dotsandboxes_ai/`),
+3. archived historical experiments (`archive/legacy_custom/`).
 
-Installation
-------------
+## Course Context
 
-The example agent is designed for Python 3.6 and requires the
-[websockets](https://websockets.readthedocs.io) package. Dependencies can be
-installed using pip:
+- Course: Artificial Intelligence
+- Instructor: **Dr. Farnaz Mahan**
+- Project type: university coursework
 
-    $ pip install -r requirements.txt
+## Project Goal
 
+Build a correct and testable Dots and Boxes agent with:
 
-Start the game GUI
-------------------
+1. a reliable game engine,
+2. search-based move selection,
+3. clean separation between strategy and websocket protocol.
 
-This program shows a web-based GUI to play the Dots and Boxes
-game. This supports human-human, agent-human and agent-agent combinations.
-It is a simple Javascript based application that runs entirely in the browser.
-You can start it by opening the file `static/dotsandboxes.html` in a browser.
-Or alternatively, you can start the app using the included simple server:
+## Game Rules (Short)
 
-    $ ./dotsandboxesserver.py 8080
+1. Players draw one edge per move.
+2. Completing a box gives that player 1 point.
+3. A player who completes a box gets an extra turn.
+4. The game ends when all boxes are claimed.
+5. Higher score wins.
 
-The game can then be played by directing your browser to http://127.0.0.1:8080.
+## Repository Layout
 
+```text
+dotsandboxes_ai/           # active custom implementation
+  engine.py                # authoritative game state and rules
+  evaluator.py             # lightweight evaluation function
+  search.py                # alpha-beta with iterative deepening
+  strategy.py              # agent policy layer
+  protocol.py              # websocket protocol bridge
+  run_agent.py             # CLI entrypoint
 
-Start the agent client
-----------------------
+tests/                     # engine/search/strategy tests
 
-This is the program that runs a game-playing agent. This application listens
-to [websocket](https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API)
-requests that communicate game information and sends back the next action it
-wants to play.
+archive/legacy_custom/     # historical custom agents (v1..v6), reference only
 
-Starting the agent client is done using the following command:
+static/                    # inherited frontend/vendor assets from template
+```
 
-    $ ./dotsandboxesagent <port>
+## Ownership in This Repo
 
-This starts a websocket on the given port that can receveive JSON messages.
+- Custom work: `dotsandboxes_ai/`, tests, cleanup, and archived experimental agents.
+- Inherited from template: launcher scripts, competition harness, websocket/browser infrastructure, and `static/`.
+- Historical only: `archive/legacy_custom/` (kept for reference, not active path).
 
-The JSON messages given below should be handled by your agent.
-Take into account the maximal time allowed to reply.
+## Setup
 
-### Initiate the game
+Install runtime dependency:
 
-Both players get a message that a new game has started:
+```bash
+pip install -r requirements.txt
+```
 
-    {
-        "type": "start",
-        "player": 1,
-        "timelimit", 0.5,
-        "grid": [5, 5],
-        "game": "123456"
-    }
+For tests, ensure `pytest` is available in your environment.
 
-where `player` is the number assigned to this agent, `timelimit` is the
-time in seconds in which you need to send your action back to the server,
-and `grid` is the grid size in rows and columns.
+## Run the Agent
 
-If you are player 1, reply with the first action you want to perform:
+```bash
+python dotsandboxesagent.py 8089
+```
 
-    {
-        "type": "action",
-        "location": [1, 1],
-        "orientation": "v"
-    }
+## Run Tests
 
-The field `location` is expressed as row and column (zero-based numbering) and
-`orientation` is either "v" (vertical) or "h" (horizontal).
+```bash
+python -m pytest -q -p no:cacheprovider tests
+```
 
+## Play Matches
 
-### Action in the game
+Start two agents:
 
-When an action is played, the message sent to both players is:
+```bash
+python dotsandboxesagent.py 8089
+python dotsandboxesagent.py 8090
+```
 
-    {
-        "type": "action",
-        "game": "123456",
-        "player": 1,
-        "nextplayer": 2,
-        "score": [0, 0],
-        "location": [1, 1],
-        "orientation": "v"
-    }
+Run local competition:
 
+```bash
+python dotsandboxescompete.py ws://localhost:8089 ws://localhost:8090
+```
 
-If it is your turn you should answer with a message that states your next
-move:
+Run browser server:
 
-    {
-        "type": "action",
-        "location": [1, 1],
-        "orientation": "v"
-    }
+```bash
+python dotsandboxesserver.py 8080
+```
 
+Then open `http://127.0.0.1:8080`.
 
-### Game end
+## Notes for Readers
 
-When the game ends after an action, the message is slightly altered:
+- Active code path: `dotsandboxes_ai/`
+- Historical files in `archive/legacy_custom/` are preserved for reference and are not the recommended implementation.
+- This repository intentionally avoids exaggerated performance claims.
+- No benchmark or tournament-win claims are made in this repo.
 
-    {
-        "type": "end",
-        "game": "123456",
-        "player": 1,
-        "nextplayer": 0,
-        "score": [3, 1],
-        "location": [1, 1],
-        "orientation": "v",
-        "winner": 1
-    }
+## Acknowledgments
 
-The `type` field becomes `end` and a new field `winner` is set to the player
-that has won the game.
+This project is adapted from the KU Leuven Dots and Boxes template:
 
+- https://github.com/wannesm/dotsandboxes
 
-Contact information
--------------------
-
-- Wannes Meert,        https://people.cs.kuleuven.be/wannes.meert
-- Hendrik Blockeel,    https://people.cs.kuleuven.be/hendrik.blockeel
-- Arne De Brabandere,  https://people.cs.kuleuven.be/arne.debrabandere
-- Sebastijan Dumančić, https://people.cs.kuleuven.be/sebastijan.dumancic
-- Pieter Robberechts,  https://people.cs.kuleuven.be/pieter.robberechts
-
+Template/harness/static components originate from that base; custom AI logic and cleanup in this repository are course-project work built on top of it.
